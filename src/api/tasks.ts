@@ -15,7 +15,6 @@ const STATUS_MAP: Record<string, TaskStatus> = {
   in_progress: "in_progress",
   review: "review",
   done: "done",
-  cancelled: "cancelled",
 };
 
 const normalizeStatus = (status: string): TaskStatus =>
@@ -34,7 +33,6 @@ const REVERSE_STATUS: Record<TaskStatus, string> = {
   in_progress: "InProgress",
   review: "Review",
   done: "Done",
-  cancelled: "Cancelled",
 };
 
 export const tasksApi = {

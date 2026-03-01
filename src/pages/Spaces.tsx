@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import {
   FolderOpen,
   Plus,
@@ -8,6 +8,7 @@ import {
   Loader2,
   FolderTree,
   RefreshCw,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,11 +33,13 @@ function SpaceTreeNode({
   level,
   selectedId,
   onSelect,
+  autoExpand,
 }: {
   space: SpaceDto;
   level: number;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  autoExpand?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [children, setChildren] = useState<SpaceDto[] | null>(null);
@@ -44,6 +47,21 @@ function SpaceTreeNode({
 
   const hasChildren = space.childCount > 0;
   const isSelected = selectedId === space.id;
+
+  // Auto-expand on mount if requested
+  useEffect(() => {
+    if (autoExpand && hasChildren && children === null && !loadingChildren) {
+      setLoadingChildren(true);
+      spacesApi
+        .getChildren(space.id)
+        .then((c) => {
+          setChildren(c);
+          setExpanded(true);
+        })
+        .catch(() => {})
+        .finally(() => setLoadingChildren(false));
+    }
+  }, [autoExpand, hasChildren, children, loadingChildren, space.id]);
 
   const toggleExpand = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -91,7 +109,10 @@ function SpaceTreeNode({
         <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="truncate">{space.name}</span>
         {space.documentCount > 0 && (
-          <Badge variant="secondary" className="ml-auto text-[10px] px-1.5 py-0">
+          <Badge
+            variant="secondary"
+            className="ml-auto text-[10px] px-1.5 py-0"
+          >
             {space.documentCount}
           </Badge>
         )}
@@ -106,6 +127,7 @@ function SpaceTreeNode({
               level={level + 1}
               selectedId={selectedId}
               onSelect={onSelect}
+              autoExpand={autoExpand}
             />
           ))}
         </div>
@@ -128,16 +150,19 @@ function SpaceDetailPanel({
   spaceId,
   onDocumentOpen,
   onRefresh,
+  onSelectSpace,
 }: {
   spaceId: string;
   onDocumentOpen: (doc: DocumentDto) => void;
   onRefresh: () => void;
+  onSelectSpace: (id: string) => void;
 }) {
   const [showCreateDoc, setShowCreateDoc] = useState(false);
 
   const {
     data: detail,
     loading,
+    error,
     refetch,
   } = useAsync(() => spacesApi.get(spaceId), [spaceId]);
 
@@ -160,10 +185,12 @@ function SpaceDetailPanel({
     );
   }
 
-  if (!detail) {
+  if (error || !detail) {
     return (
-      <div className="flex h-full items-center justify-center text-muted-foreground">
-        Failed to load space.
+      <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
+        <AlertCircle className="h-8 w-8" />
+        <p className="text-sm">Failed to load space.</p>
+        {error && <p className="text-xs">{error}</p>}
       </div>
     );
   }
@@ -172,19 +199,20 @@ function SpaceDetailPanel({
     <div className="flex h-full flex-col">
       {/* Breadcrumbs */}
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <div className="flex items-center gap-1 px-6 pt-5 text-sm text-muted-foreground">
+        <div className="flex items-center gap-1 px-6 pt-5 text-sm text-muted-foreground flex-wrap">
           {breadcrumbs.map((b: SpaceBreadcrumbDto, i: number) => (
             <span key={b.id} className="flex items-center gap-1">
               {i > 0 && <ChevronRight className="h-3 w-3" />}
-              <span
-                className={
+              <button
+                onClick={() => onSelectSpace(b.id)}
+                className={`hover:text-foreground transition-colors ${
                   i === breadcrumbs.length - 1
                     ? "text-foreground font-medium"
                     : ""
-                }
+                }`}
               >
                 {b.name}
-              </span>
+              </button>
             </span>
           ))}
         </div>
@@ -211,9 +239,10 @@ function SpaceDetailPanel({
             </h3>
             <div className="grid gap-2">
               {detail.children.map((child: SpaceDto) => (
-                <div
+                <button
                   key={child.id}
-                  className="flex items-center gap-3 rounded-lg border bg-card/50 p-3"
+                  onClick={() => onSelectSpace(child.id)}
+                  className="flex items-center gap-3 rounded-lg border bg-card/50 p-3 text-left transition-colors hover:bg-accent"
                 >
                   <FolderTree className="h-4 w-4 text-muted-foreground" />
                   <div className="flex-1 min-w-0">
@@ -227,7 +256,7 @@ function SpaceDetailPanel({
                   <Badge variant="secondary" className="text-xs">
                     {child.documentCount} docs
                   </Badge>
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -299,11 +328,14 @@ function SpaceDetailPanel({
 export default function Spaces() {
   const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(null);
   const [showCreateSpace, setShowCreateSpace] = useState(false);
-  const [activeDocument, setActiveDocument] = useState<DocumentDto | null>(null);
+  const [activeDocument, setActiveDocument] = useState<DocumentDto | null>(
+    null,
+  );
 
   const {
     data: spaces,
     loading,
+    error,
     refetch,
   } = useAsync(() => spacesApi.list(), []);
 
@@ -328,8 +360,7 @@ export default function Spaces() {
   }
 
   // Root spaces (no parent)
-  const rootSpaces =
-    spaces?.filter((s) => !s.parentSpaceId) ?? [];
+  const rootSpaces = spaces?.filter((s) => !s.parentSpaceId) ?? [];
 
   return (
     <div className="flex h-[calc(100vh-3.5rem)] flex-col">
@@ -365,6 +396,13 @@ export default function Spaces() {
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
               </div>
+            ) : error ? (
+              <div className="flex flex-col items-center py-12 text-center px-4 gap-2">
+                <AlertCircle className="h-6 w-6 text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">
+                  Failed to load spaces.
+                </p>
+              </div>
             ) : rootSpaces.length === 0 ? (
               <div className="flex flex-col items-center py-12 text-center px-4">
                 <FolderOpen className="h-8 w-8 text-muted-foreground/50 mb-2" />
@@ -381,6 +419,7 @@ export default function Spaces() {
                     level={0}
                     selectedId={selectedSpaceId}
                     onSelect={setSelectedSpaceId}
+                    autoExpand
                   />
                 ))}
               </div>
@@ -395,6 +434,7 @@ export default function Spaces() {
               spaceId={selectedSpaceId}
               onDocumentOpen={setActiveDocument}
               onRefresh={refetch}
+              onSelectSpace={setSelectedSpaceId}
             />
           ) : (
             <div className="flex h-full flex-col items-center justify-center text-muted-foreground">

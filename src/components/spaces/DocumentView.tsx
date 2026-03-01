@@ -53,7 +53,7 @@ interface Props {
 }
 
 export function DocumentView({ spaceId, document: initialDoc, onClose }: Props) {
-  const { data: doc, refetch } = useAsync(
+  const { data: doc, loading: docLoading, error: docError, refetch } = useAsync(
     () => documentsApi.get(spaceId, initialDoc.id),
     [spaceId, initialDoc.id],
   );
@@ -63,6 +63,7 @@ export function DocumentView({ spaceId, document: initialDoc, onClose }: Props) 
   const [content, setContent] = useState(initialDoc.content ?? "");
   const [docType, setDocType] = useState<DocumentType>(initialDoc.documentType);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Sync when fetched doc arrives
   useEffect(() => {
@@ -75,6 +76,7 @@ export function DocumentView({ spaceId, document: initialDoc, onClose }: Props) 
 
   const handleSave = async () => {
     setSaving(true);
+    setSaveError(null);
     try {
       await documentsApi.update(spaceId, initialDoc.id, {
         title,
@@ -83,8 +85,8 @@ export function DocumentView({ spaceId, document: initialDoc, onClose }: Props) 
       });
       await refetch();
       setMode("view");
-    } catch {
-      // TODO: error toast
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Failed to save");
     } finally {
       setSaving(false);
     }
@@ -195,13 +197,32 @@ export function DocumentView({ spaceId, document: initialDoc, onClose }: Props) 
         </div>
       </div>
 
+      {/* Save error */}
+      {saveError && (
+        <div className="mb-2 rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-2 text-sm text-destructive">
+          {saveError}
+        </div>
+      )}
+
       {/* Content area */}
       <div className="flex-1 overflow-hidden rounded-xl border bg-card/30">
-        {mode === "view" && (
+        {docLoading && (
+          <div className="flex h-full items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        )}
+
+        {docError && !docLoading && (
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
+            <p className="text-sm">Failed to load document content.</p>
+          </div>
+        )}
+
+        {!docLoading && !docError && mode === "view" && (
           <ScrollArea className="h-full p-6">{markdownRenderer}</ScrollArea>
         )}
 
-        {mode === "edit" && (
+        {!docLoading && !docError && mode === "edit" && (
           <Textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
@@ -210,7 +231,7 @@ export function DocumentView({ spaceId, document: initialDoc, onClose }: Props) 
           />
         )}
 
-        {mode === "split" && (
+        {!docLoading && !docError && mode === "split" && (
           <div className="flex h-full divide-x">
             <div className="flex-1 min-w-0">
               <Textarea

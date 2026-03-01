@@ -33,4 +33,22 @@ export const spacesApi = {
     id: string,
     data: { targetSpaceId: string; relationType: string },
   ) => api.post<SpaceRelationDto>(`/spaces/${id}/relations`, data),
+
+  /** Recursively fetch all spaces in the hierarchy (flat list). */
+  listAll: async (): Promise<SpaceDto[]> => {
+    const roots = await api.get<SpaceDto[]>("/spaces");
+    const all: SpaceDto[] = [...roots];
+    const fetchChildren = async (spaces: SpaceDto[]) => {
+      const withChildren = spaces.filter((s) => s.childCount > 0);
+      const batches = await Promise.all(
+        withChildren.map((s) => api.get<SpaceDto[]>(`/spaces/${s.id}/children`)),
+      );
+      for (const children of batches) {
+        all.push(...children);
+        await fetchChildren(children);
+      }
+    };
+    await fetchChildren(roots);
+    return all;
+  },
 };

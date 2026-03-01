@@ -21,6 +21,7 @@ import {
   RefreshCw,
   GripVertical,
   Filter,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -193,10 +194,11 @@ export default function Tasks() {
   const {
     data: tasks,
     loading,
+    error,
     refetch,
   } = useAsync(() => tasksApi.list(), []);
 
-  const { data: spaces } = useAsync(() => spacesApi.list(), []);
+  const { data: spaces } = useAsync(() => spacesApi.listAll(), []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -331,6 +333,16 @@ export default function Tasks() {
         <div className="flex flex-1 items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
+      ) : error ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 text-muted-foreground">
+          <AlertCircle className="h-8 w-8" />
+          <p className="text-sm">Failed to load tasks.</p>
+          <p className="text-xs">{error}</p>
+          <Button size="sm" variant="outline" onClick={refetch} className="mt-2">
+            <RefreshCw className="h-3.5 w-3.5 mr-1" />
+            Retry
+          </Button>
+        </div>
       ) : (
         <div className="flex-1 overflow-x-auto pb-4">
           <DndContext
@@ -339,7 +351,7 @@ export default function Tasks() {
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
           >
-            <div className="flex gap-3 h-full">
+            <div className="inline-flex gap-3 h-full min-w-max">
               {COLUMNS.map((col) => (
                 <KanbanColumn
                   key={col.id}
