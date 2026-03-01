@@ -1,13 +1,49 @@
-import { BarChart3, TrendingUp, Users, ClipboardList } from "lucide-react"
-
-const stats = [
-  { label: "Active Spaces", value: "12", icon: Users, change: "+2 this month" },
-  { label: "Open Tasks", value: "47", icon: ClipboardList, change: "8 due today" },
-  { label: "Completion Rate", value: "89%", icon: TrendingUp, change: "+3% vs last week" },
-  { label: "Data Sources", value: "24", icon: BarChart3, change: "All connected" },
-]
+import { useMemo } from "react";
+import { BarChart3, TrendingUp, Users, ClipboardList } from "lucide-react";
+import { spacesApi, tasksApi } from "@/api";
+import { useAsync } from "@/hooks/use-async";
 
 export default function Dashboard() {
+  const { data: spaces } = useAsync(() => spacesApi.list(), []);
+  const { data: tasks } = useAsync(() => tasksApi.list(), []);
+
+  const stats = useMemo(() => {
+    const totalTasks = tasks?.length ?? 0;
+    const doneTasks = tasks?.filter((t) => t.status === "done").length ?? 0;
+    const openTasks = totalTasks - doneTasks;
+    const completionRate =
+      totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+
+    return [
+      {
+        label: "Active Spaces",
+        value: String(spaces?.length ?? 0),
+        icon: Users,
+        change: "Total workspaces",
+      },
+      {
+        label: "Open Tasks",
+        value: String(openTasks),
+        icon: ClipboardList,
+        change: `${doneTasks} completed`,
+      },
+      {
+        label: "Completion Rate",
+        value: `${completionRate}%`,
+        icon: TrendingUp,
+        change: `${doneTasks} of ${totalTasks} tasks`,
+      },
+      {
+        label: "Documents",
+        value: String(
+          spaces?.reduce((sum, s) => sum + s.documentCount, 0) ?? 0,
+        ),
+        icon: BarChart3,
+        change: "Across all spaces",
+      },
+    ];
+  }, [spaces, tasks]);
+
   return (
     <div className="space-y-8">
       <div>
@@ -50,5 +86,5 @@ export default function Dashboard() {
         </div>
       </div>
     </div>
-  )
+  );
 }

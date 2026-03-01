@@ -122,3 +122,34 @@
     @apply bg-background text-foreground;
     }
 }
+
+/* Syntax highlighting (dark theme) */
+.hljs {
+  background: transparent !important;
+  color: oklch(0.85 0.01 286) !important;
+}
+.hljs-keyword,
+.hljs-selector-tag { color: oklch(0.7 0.18 300) !important; }
+.hljs-string,
+.hljs-attr { color: oklch(0.72 0.17 150) !important; }
+.hljs-number,
+.hljs-literal { color: oklch(0.75 0.15 60) !important; }
+.hljs-comment { color: oklch(0.5 0.01 286) !important; font-style: italic; }
+.hljs-built_in,
+.hljs-type { color: oklch(0.75 0.15 200) !important; }
+.hljs-title,
+.hljs-function { color: oklch(0.8 0.15 250) !important; }
+
+/* Prose table styling for dark theme */
+.prose table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.prose th,
+.prose td {
+  border: 1px solid oklch(1 0 0 / 10%);
+  padding: 0.5rem 0.75rem;
+}
+.prose th {
+  background: oklch(1 0 0 / 5%);
+}
