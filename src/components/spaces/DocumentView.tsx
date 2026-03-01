@@ -30,10 +30,10 @@ import { useAsync } from "@/hooks/use-async";
 
 const DOC_TYPE_COLORS: Record<DocumentType, string> = {
   overview: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-  concept: "bg-purple-500/10 text-purple-400 border-purple-500/20",
-  "tech-concept": "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
-  requirements: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-  notes: "bg-green-500/10 text-green-400 border-green-500/20",
+  concept: "bg-green-500/10 text-green-400 border-green-500/20",
+  "tech-concept": "bg-purple-500/10 text-purple-400 border-purple-500/20",
+  requirements: "bg-orange-500/10 text-orange-400 border-orange-500/20",
+  notes: "bg-gray-500/10 text-gray-400 border-gray-500/20",
 };
 
 const DOC_TYPES: { value: DocumentType; label: string }[] = [

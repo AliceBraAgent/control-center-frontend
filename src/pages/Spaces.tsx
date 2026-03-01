@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import {
+  Folder,
   FolderOpen,
   Plus,
   ChevronRight,
@@ -106,7 +107,15 @@ function SpaceTreeNode({
         ) : (
           <span className="w-[22px] shrink-0" />
         )}
-        <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
+        {hasChildren ? (
+          expanded ? (
+            <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
+          ) : (
+            <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
+          )
+        ) : (
+          <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+        )}
         <span className="truncate">{space.name}</span>
         {space.documentCount > 0 && (
           <Badge
@@ -140,10 +149,10 @@ function SpaceTreeNode({
 
 const DOC_TYPE_COLORS: Record<DocumentType, string> = {
   overview: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-  concept: "bg-purple-500/10 text-purple-400 border-purple-500/20",
-  "tech-concept": "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
-  requirements: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-  notes: "bg-green-500/10 text-green-400 border-green-500/20",
+  concept: "bg-green-500/10 text-green-400 border-green-500/20",
+  "tech-concept": "bg-purple-500/10 text-purple-400 border-purple-500/20",
+  requirements: "bg-orange-500/10 text-orange-400 border-orange-500/20",
+  notes: "bg-gray-500/10 text-gray-400 border-gray-500/20",
 };
 
 function SpaceDetailPanel({
